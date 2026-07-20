@@ -1,10 +1,13 @@
+from dotenv import load_dotenv
+load_dotenv()  # must be before any imports that read env vars
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routes.chat import router as chat_router
 
 app = FastAPI(
-    title="AI Chatbot API",
-    description="A chatbot API powered by OpenAI GPT models.",
+    title="Orion Support Assistant",
+    description="RAG-powered chatbot for the Orion DevTool knowledge base.",
     version="0.1.0",
 )
 

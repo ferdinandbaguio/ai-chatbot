@@ -10,9 +10,9 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     conversation_id: Optional[str] = None
-    system_prompt: Optional[str] = "You are a helpful AI assistant."
 
 
 class ChatResponse(BaseModel):
     reply: str
     conversation_id: str
+    sources: list[str] = []  # doc filenames that grounded this answer

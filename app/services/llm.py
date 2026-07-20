@@ -3,7 +3,19 @@ import uuid
 from openai import AsyncOpenAI
 from app.models.chat import ChatMessage
 
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# Lazy client — initialized on first use so the module can be imported
+# without env vars already loaded. Avoids import-time failures.
+_client: AsyncOpenAI | None = None
+
+
+def _get_client() -> AsyncOpenAI:
+    global _client
+    if _client is None:
+        _client = AsyncOpenAI(
+            api_key=os.getenv("GROQ_API_KEY"),
+            base_url="https://api.groq.com/openai/v1",
+        )
+    return _client
 
 # In-memory conversation store (replace with Redis/DB for production)
 conversations: dict[str, list[ChatMessage]] = {}
@@ -25,7 +37,7 @@ async def get_chat_reply(
         {"role": m.role, "content": m.content} for m in history
     ]
 
-    response = await client.chat.completions.create(
+    response = await _get_client().chat.completions.create(
         model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         messages=messages,
     )
