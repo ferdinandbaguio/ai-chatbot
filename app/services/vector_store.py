@@ -25,14 +25,11 @@ def _get_collection() -> chromadb.Collection:
     return _client.get_collection(COLLECTION_NAME)
 
 
-def query(text: str, embedding: list[float], k: int = 5) -> list[dict]:
+def query(embedding: list[float], k: int = 5) -> list[dict]:
     """
-    Find the k most semantically similar chunks to the query.
+    Find the k most semantically similar chunks to the query embedding.
 
     Returns a list of dicts with 'text' and 'source' keys.
-
-    We accept the pre-computed embedding so this function stays pure
-    (no hidden model call inside the vector store layer).
     """
     collection = _get_collection()
 

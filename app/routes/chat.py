@@ -14,4 +14,6 @@ async def chat(request: ChatRequest):
         )
         return ChatResponse(reply=reply, conversation_id=conversation_id, sources=sources)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        import logging
+        logging.getLogger(__name__).exception("Chat request failed")
+        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again.")

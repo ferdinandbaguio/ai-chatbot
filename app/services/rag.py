@@ -53,7 +53,7 @@ async def get_rag_reply(
     query_embedding = embedder.embed(message)
 
     # Step 2: retrieve relevant chunks
-    chunks = vector_store.query(message, query_embedding, k=5)
+    chunks = vector_store.query(query_embedding, k=5)
 
     # Step 3: build grounded system prompt
     context = _build_context(chunks)
