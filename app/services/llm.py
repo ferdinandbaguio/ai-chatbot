@@ -38,7 +38,7 @@ async def get_chat_reply(
     ]
 
     response = await _get_client().chat.completions.create(
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
         messages=messages,
     )
 
