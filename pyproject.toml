@@ -1,0 +1,25 @@
+[project]
+name = "orion-support-assistant"
+version = "0.1.0"
+description = "RAG-powered chatbot for the Orion DevTool knowledge base"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "openai>=1.35.0",
+    "pydantic>=2.7.0",
+    "python-dotenv>=1.0.0",
+    "chromadb>=0.5.0",
+    "sentence-transformers>=3.0.0",
+    "pypdf>=4.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
