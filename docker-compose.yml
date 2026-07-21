@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    image: orion-assistant
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # .chroma/ is pre-built locally via scripts/ingest.py
+      # Note: ChromaDB needs write access for internal WAL/lock files even on reads
+      - ./.chroma:/app/.chroma
+    restart: unless-stopped

@@ -8,6 +8,8 @@ Why a wrapper? If we ever swap ChromaDB for Pinecone or pgvector,
 only this file changes.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 import chromadb
 

@@ -1,0 +1,33 @@
+# Virtual environment — never copy into image
+.venv/
+
+# Secrets — must NEVER be baked into an image
+.env
+
+# Vector store — mounted at runtime via volume
+.chroma/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Test artifacts
+tests/
+.pytest_cache/
+.coverage
+
+# Git history
+.git/
+.gitignore
+
+# Dev/scratch files
+.scratch/
+*.md
+
+# Editor/OS noise
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
