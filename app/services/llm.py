@@ -1,6 +1,11 @@
+from __future__ import annotations
+
 import os
 import uuid
+from collections.abc import AsyncIterator
+
 from openai import AsyncOpenAI
+
 from app.models.chat import ChatMessage
 
 # Lazy client — initialized on first use so the module can be imported
@@ -46,3 +51,32 @@ async def get_chat_reply(
     history.append(ChatMessage(role="assistant", content=reply))
 
     return reply, conversation_id
+
+
+async def stream_chat_reply(
+    message: str,
+    system_prompt: str,
+    conversation_id: str,
+) -> AsyncIterator[str]:
+    """Stream tokens from the LLM one by one. conversation_id must be pre-generated."""
+    history = conversations.setdefault(conversation_id, [])
+    history.append(ChatMessage(role="user", content=message))
+
+    messages = [{"role": "system", "content": system_prompt}] + [
+        {"role": m.role, "content": m.content} for m in history
+    ]
+
+    full_reply: list[str] = []
+    response = await _get_client().chat.completions.create(
+        model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
+        messages=messages,
+        stream=True,
+    )
+    async for chunk in response:
+        token = chunk.choices[0].delta.content
+        if token:
+            full_reply.append(token)
+            yield token
+
+    # Save the complete reply to history only after all tokens arrive
+    history.append(ChatMessage(role="assistant", content="".join(full_reply)))

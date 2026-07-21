@@ -10,8 +10,17 @@ This is the heart of the system. It orchestrates:
 The chat route calls this instead of calling llm.py directly.
 """
 
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import AsyncIterator
+
 from app.services import embedder, vector_store
-from app.services.llm import get_chat_reply
+from app.services.llm import get_chat_reply, stream_chat_reply
+
+# If the LLM uses this exact phrase, no source docs are relevant — return empty sources.
+NO_INFO_PHRASE = "I don't have information about that in the Orion docs."
 
 SYSTEM_PROMPT_TEMPLATE = """\
 You are Orion's support assistant. Answer the user's question using ONLY \
@@ -66,7 +75,51 @@ async def get_rag_reply(
         conversation_id=conversation_id,
     )
 
-    # Deduplicate sources for the response metadata
-    sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
+    # Milestone 7: if the LLM couldn't answer from context, return no sources
+    if NO_INFO_PHRASE in reply:
+        sources = []
+    else:
+        sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
 
     return reply, conversation_id, sources
+
+
+async def stream_rag_reply(
+    message: str,
+    conversation_id: str | None,
+) -> AsyncIterator[str]:
+    """
+    Streaming RAG pipeline. Yields SSE-formatted strings.
+
+    Event format (each line is a separate SSE event):
+      data: {"type": "token",  "token": "..."}       — one per LLM token
+      data: {"type": "done",   "conversation_id": "...", "sources": [...]}  — final event
+    """
+    # Steps 1-3 are identical to get_rag_reply — embed, retrieve, build prompt
+    query_embedding = embedder.embed(message)
+    chunks = vector_store.query(query_embedding, k=5)
+    context = _build_context(chunks)
+    system_prompt = SYSTEM_PROMPT_TEMPLATE.format(context=context)
+
+    # Pre-generate conversation_id so the client knows it from the start
+    if not conversation_id:
+        conversation_id = str(uuid.uuid4())
+
+    # Stream tokens, collecting the full reply for source filtering
+    full_reply: list[str] = []
+    async for token in stream_chat_reply(
+        message=message,
+        system_prompt=system_prompt,
+        conversation_id=conversation_id,
+    ):
+        full_reply.append(token)
+        yield f"data: {json.dumps({'type': 'token', 'token': token})}\n\n"
+
+    # Milestone 7: apply the same source filtering as the non-streaming path
+    reply = "".join(full_reply)
+    if NO_INFO_PHRASE in reply:
+        sources: list[str] = []
+    else:
+        sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
+
+    yield f"data: {json.dumps({'type': 'done', 'conversation_id': conversation_id, 'sources': sources})}\n\n"
