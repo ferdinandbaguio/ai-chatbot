@@ -1,194 +1,156 @@
 # Orion Support Assistant
 
-A production-quality RAG (Retrieval-Augmented Generation) chatbot API built with **FastAPI**, **ChromaDB**, and **Groq (Llama 3)**. Answers questions grounded in Orion's product documentation — no hallucination, cited sources.
+A production-quality **RAG (Retrieval-Augmented Generation) chatbot API** that answers developer questions grounded in Orion's product documentation. Built as a portfolio project demonstrating end-to-end AI engineering — from vector search to streaming responses to containerised deployment.
 
-## Features
+> **Problem:** A developer lands on the Orion docs and asks "How do I configure a rolling deployment with health checks?" The answer exists — buried across three pages. This assistant surfaces it instantly, cited and grounded, without hallucinating.
 
-- Semantic search over a Markdown knowledge base (ChromaDB + sentence-transformers)
-- Grounded answers — LLM only uses retrieved context, never fabricates
-- Source citations returned with every response
-- Multi-turn conversation history per session
-- Clean REST API via FastAPI
-- Dockerized for easy deployment
+## What it does
+
+- Embeds user queries and retrieves the most semantically relevant doc passages (ChromaDB)
+- Grounds the LLM answer in retrieved context only — never fabricates
+- Returns source citations with every response
+- Streams tokens one by one (SSE) for a ChatGPT-style experience
+- Maintains multi-turn conversation history per session
+- Returns empty sources when the answer isn't in the docs (no false citations)
 
 ## Stack
 
-| Layer | Tool |
-|---|---|
-| API | FastAPI |
-| Vector store | ChromaDB (local, persistent) |
-| Embeddings | `sentence-transformers` `all-MiniLM-L6-v2` (free, local) |
-| LLM | Groq — Llama 3.1 8B Instant (free tier) |
-| Doc parsing | Markdown + pypdf |
+| Layer | Tool | Why |
+|---|---|---|
+| API | FastAPI | Fast, async, auto-docs |
+| Vector store | ChromaDB (local, persistent) | Zero-infra, Python-native |
+| Embeddings | `all-MiniLM-L6-v2` (sentence-transformers) | Free, runs locally, no API key |
+| LLM | Groq — Llama 3.1 8B Instant | Free tier, OpenAI-compatible |
+| Packaging | Docker + Compose | One-command deployment |
 
 ## Project Structure
 
 ```
 ai-chatbot/
 ├── app/
-│   ├── models/           # Pydantic request/response schemas
-│   ├── routes/           # API route handlers
+│   ├── models/             # Pydantic request/response schemas
+│   ├── routes/             # API route handlers
 │   └── services/
-│       ├── embedder.py   # sentence-transformers wrapper
+│       ├── embedder.py     # sentence-transformers wrapper (lazy singleton)
 │       ├── vector_store.py # ChromaDB wrapper
-│       ├── rag.py        # RAG query pipeline
-│       └── llm.py        # Groq LLM client
-├── docs/
-│   └── knowledge-base/   # Orion Markdown docs (the RAG corpus)
-└── scripts/
-    └── ingest.py         # One-time ingestion: chunk → embed → store
+│       ├── rag.py          # RAG query pipeline: embed → retrieve → prompt → LLM
+│       └── llm.py          # Groq LLM client with conversation history
+├── docs/knowledge-base/    # Orion Markdown docs (the RAG corpus)
+├── scripts/ingest.py       # One-time ingestion: chunk → embed → store
+├── tests/                  # pytest suite (10 tests, no API calls needed)
+├── Dockerfile
+├── docker-compose.yml
+└── pyproject.toml
 ```
 
-## Setup
+---
 
-**1. Install dependencies**
-```bash
-uv venv .venv
-uv pip install -r requirements.txt
-```
+## Quickstart — Docker (recommended)
 
-**2. Configure environment**
+**Prerequisites:** Docker Desktop, a free [Groq API key](https://console.groq.com)
+
 ```bash
+git clone https://github.com/ferdinandbaguio/ai-chatbot.git
+cd ai-chatbot
+
+# 1. Add your API key
 cp .env.example .env
-# Edit .env and add your Groq API key (free at console.groq.com)
+# Edit .env: GROQ_API_KEY=your_key_here
+
+# 2. Build the vector store (run once, or after editing docs)
+python scripts/ingest.py
+
+# 3. Start the server
+docker compose up --build
 ```
 
-**3. Ingest the knowledge base**
-```bash
-.venv/Scripts/python.exe scripts/ingest.py   # Windows
-# or
-.venv/bin/python scripts/ingest.py           # Mac/Linux
-```
+API is live at `http://localhost:8000`. Interactive docs at `http://localhost:8000/docs`.
 
-**4. Start the server**
+---
+
+## Local Development
+
+**Prerequisites:** [uv](https://docs.astral.sh/uv/)
+
 ```bash
+# Install all dependencies (including dev tools)
+uv sync --dev
+
+# Ingest docs into ChromaDB
+.venv/Scripts/python.exe scripts/ingest.py    # Windows
+.venv/bin/python scripts/ingest.py            # Mac/Linux
+
+# Start dev server with hot reload
 .venv/Scripts/python.exe -m uvicorn main:app --reload
 ```
 
-**5. Try it**
+**Run tests:**
 ```bash
-curl -X POST http://localhost:8000/api/v1/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "What deployment strategies does Orion support?"}'
+.venv/Scripts/python.exe -m pytest
 ```
+
+**Update the knowledge base:**
+Edit or add Markdown files in `docs/knowledge-base/`, then re-run `scripts/ingest.py`.
+
+---
 
 ## API
 
-### `POST /api/v1/chat`
+### `POST /api/v1/chat` — Standard response
 
-**Request**
 ```json
+// Request
 {
   "message": "How do I configure a rolling deployment?",
   "conversation_id": "optional-uuid-for-follow-ups"
 }
-```
 
-**Response**
-```json
+// Response
 {
-  "reply": "To configure a rolling deployment... [deployments.md]",
-  "conversation_id": "620fab82-...",
+  "reply": "To configure a rolling deployment, set strategy: rolling in your orion.yaml... [deployments.md]",
+  "conversation_id": "620fab82-3c1a-4d2e-a8f0-1234abcd5678",
   "sources": ["deployments.md"]
 }
 ```
 
+### `POST /api/v1/chat/stream` — Streaming (SSE)
+
+Returns a `text/event-stream` response. Each line is a JSON event:
+
+```
+data: {"type": "token", "token": "To"}
+data: {"type": "token", "token": " configure"}
+...
+data: {"type": "done", "conversation_id": "620fab82-...", "sources": ["deployments.md"]}
+```
+
+`sources` is empty when the LLM determines the answer isn't in the docs.
+
 ### `GET /health`
-Returns `{"status": "ok"}`.
-
-Interactive docs: `http://localhost:8000/docs`
-
-## Re-indexing
-
-When you update docs in `docs/knowledge-base/`, re-run the ingestion script:
-```bash
-.venv/Scripts/python.exe scripts/ingest.py
-```
-
-
-## Features
-
-- Multi-turn conversation with in-memory history
-- Swappable system prompt per request
-- OpenAI GPT-4o-mini (configurable)
-- Dockerized for easy deployment
-- Clean REST API via FastAPI
-
-## Project Structure
-
-```
-ai-chatbot/
-├── app/
-│   ├── models/       # Pydantic request/response schemas
-│   ├── routes/       # API route handlers
-│   └── services/     # LLM integration (OpenAI)
-├── main.py           # FastAPI app entry point
-├── Dockerfile
-├── requirements.txt
-└── .env.example
-```
-
-## Getting Started
-
-### 1. Clone & install dependencies
-
-```bash
-git clone https://github.com/YOUR_USERNAME/ai-chatbot.git
-cd ai-chatbot
-pip install -r requirements.txt
-```
-
-### 2. Set up environment variables
-
-```bash
-cp .env.example .env
-# Edit .env and add your OPENAI_API_KEY
-```
-
-### 3. Run the API
-
-```bash
-uvicorn main:app --reload
-```
-
-API docs available at: http://localhost:8000/docs
-
-### 4. Run with Docker
-
-```bash
-docker build -t ai-chatbot .
-docker run -p 8000:8000 --env-file .env ai-chatbot
-```
-
-## API Endpoints
-
-| Method | Endpoint         | Description              |
-|--------|------------------|--------------------------|
-| GET    | `/health`        | Health check             |
-| POST   | `/api/v1/chat`   | Send a chat message      |
-
-### Example request
 
 ```json
-POST /api/v1/chat
-{
-  "message": "What is RAG in AI?",
-  "system_prompt": "You are an AI engineering tutor."
-}
+{"status": "ok"}
 ```
 
-### Example response
+---
 
-```json
-{
-  "reply": "RAG stands for Retrieval-Augmented Generation...",
-  "conversation_id": "abc123"
-}
+## Architecture
+
 ```
-
-## Tech Stack
-
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [OpenAI Python SDK](https://github.com/openai/openai-python)
-- [Pydantic v2](https://docs.pydantic.dev/)
-- [Docker](https://www.docker.com/)
+User query
+    │
+    ▼
+embedder.py         ← sentence-transformers (local, free)
+    │  query embedding (384-dim vector)
+    ▼
+vector_store.py     ← ChromaDB cosine similarity search
+    │  top-5 relevant chunks + source metadata
+    ▼
+rag.py              ← builds grounded system prompt
+    │  context-injected prompt
+    ▼
+llm.py              ← Groq API (Llama 3.1 8B)
+    │  streamed tokens or full reply
+    ▼
+routes/chat.py      ← FastAPI response (JSON or SSE)
+```

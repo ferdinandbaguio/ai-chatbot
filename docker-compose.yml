@@ -6,6 +6,8 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      - WEB_CONCURRENCY=2
     volumes:
       # .chroma/ is pre-built locally via scripts/ingest.py
       # Note: ChromaDB needs write access for internal WAL/lock files even on reads

@@ -19,8 +19,20 @@ from collections.abc import AsyncIterator
 from app.services import embedder, vector_store
 from app.services.llm import get_chat_reply, stream_chat_reply
 
-# If the LLM uses this exact phrase, no source docs are relevant — return empty sources.
+# The exact phrase the system prompt instructs the LLM to use when it cannot answer.
 NO_INFO_PHRASE = "I don't have information about that in the Orion docs."
+
+
+def _is_no_info_reply(text: str) -> bool:
+    """Return True when the LLM used the no-information sentinel phrase."""
+    return NO_INFO_PHRASE in text
+
+
+def _filter_sources(reply: str, chunks: list[dict]) -> list[str]:
+    """Return deduplicated source names, or empty list if the LLM couldn't answer."""
+    if _is_no_info_reply(reply):
+        return []
+    return list(dict.fromkeys(chunk["source"] for chunk in chunks))
 
 SYSTEM_PROMPT_TEMPLATE = """\
 You are Orion's support assistant. Answer the user's question using ONLY \
@@ -75,12 +87,7 @@ async def get_rag_reply(
         conversation_id=conversation_id,
     )
 
-    # Milestone 7: if the LLM couldn't answer from context, return no sources
-    if NO_INFO_PHRASE in reply:
-        sources = []
-    else:
-        sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
-
+    sources = _filter_sources(reply, chunks)
     return reply, conversation_id, sources
 
 
@@ -115,11 +122,5 @@ async def stream_rag_reply(
         full_reply.append(token)
         yield f"data: {json.dumps({'type': 'token', 'token': token})}\n\n"
 
-    # Milestone 7: apply the same source filtering as the non-streaming path
-    reply = "".join(full_reply)
-    if NO_INFO_PHRASE in reply:
-        sources: list[str] = []
-    else:
-        sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
-
+    sources = _filter_sources("".join(full_reply), chunks)
     yield f"data: {json.dumps({'type': 'done', 'conversation_id': conversation_id, 'sources': sources})}\n\n"
