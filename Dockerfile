@@ -28,7 +28,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 
 # GROQ_API_KEY must be injected at runtime via --env-file, never baked in
 # .chroma/ must be mounted at runtime via -v, never baked in
-# Example: docker run --env-file .env -v $(pwd)/.chroma:/app/.chroma:ro -p 8000:8000 orion-assistant
+# Example: docker run --env-file .env -v $(pwd)/.chroma:/app/.chroma:ro -p 8000:8000 fbb-assistant
 # Worker count is controlled by WEB_CONCURRENCY env var (set in docker-compose.yml)
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 

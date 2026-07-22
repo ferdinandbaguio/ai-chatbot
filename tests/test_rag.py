@@ -1,7 +1,7 @@
-"""
+﻿"""
 Tests for the RAG query pipeline.
 
-The LLM is mocked — we're testing retrieval quality and prompt construction,
+The LLM is mocked â€” we're testing retrieval quality and prompt construction,
 not Groq's response. The rule: if the right sources are retrieved and the
 system prompt is built correctly, a real LLM will answer correctly.
 
@@ -53,7 +53,7 @@ async def test_pricing_question_retrieves_pricing_doc(mock_llm):
 async def test_system_prompt_contains_retrieved_context(mock_llm):
     """
     The system prompt passed to the LLM must contain the retrieved chunk text.
-    This is the grounding guarantee — without it the LLM has no docs to cite.
+    This is the grounding guarantee â€” without it the LLM has no docs to cite.
     """
     await get_rag_reply("How do I configure a rolling deployment?", None)
 
@@ -75,12 +75,12 @@ async def test_system_prompt_contains_no_hallucination_instruction(mock_llm):
     call_kwargs = mock_llm.call_args
     system_prompt = call_kwargs.kwargs.get("system_prompt") or call_kwargs.args[1]
 
-    assert "I don't have information about that in the Orion docs" in system_prompt
+    assert "I don't have information about that in the FBB docs" in system_prompt
 
 
 async def test_conversation_id_is_returned(mock_llm):
     """The pipeline must always return a conversation_id for follow-up messages."""
-    _, conv_id, _ = await get_rag_reply("What is Orion?", None)
+    _, conv_id, _ = await get_rag_reply("What is FBB?", None)
 
     assert conv_id is not None
     assert isinstance(conv_id, str)
@@ -94,7 +94,7 @@ async def test_sources_is_deduplicated(mock_llm):
     assert len(sources) == len(set(sources))
 
 
-# ── Streaming path tests (Milestone 6 + 7) ────────────────────────────────────
+# â”€â”€ Streaming path tests (Milestone 6 + 7) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import json
 from app.services.rag import stream_rag_reply, NO_INFO_PHRASE
@@ -113,7 +113,7 @@ async def _collect_stream(message: str, monkeypatch, stream_mock) -> list[dict]:
 async def test_stream_normal_reply_includes_sources(monkeypatch):
     """Stream done event must include sources when the LLM answered from context."""
     async def _mock(message, system_prompt, conversation_id):
-        yield "Deploy using orion deploy."
+        yield "Deploy using fbb deploy."
 
     events = await _collect_stream("How do I configure a rolling deployment?", monkeypatch, _mock)
     done = next(e for e in events if e["type"] == "done")
@@ -144,3 +144,4 @@ async def test_stream_done_event_arrives_last(monkeypatch):
 
     assert types[-1] == "done"
     assert types.count("token") == 2
+

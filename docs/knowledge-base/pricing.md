@@ -1,4 +1,4 @@
-# Pricing and Plans
+﻿# Pricing and Plans
 
 All prices are in USD. Annual billing saves 20%.
 
@@ -6,7 +6,7 @@ All prices are in USD. Annual billing saves 20%.
 
 ### Free
 
-**$0/month** — for individuals and open-source projects.
+**$0/month** â€” for individuals and open-source projects.
 
 - 500 pipeline minutes/month
 - 1 concurrent pipeline
@@ -17,7 +17,7 @@ All prices are in USD. Annual billing saves 20%.
 
 ### Starter
 
-**$29/month** — for small teams shipping regularly.
+**$29/month** â€” for small teams shipping regularly.
 
 - 5,000 pipeline minutes/month
 - 3 concurrent pipelines
@@ -29,7 +29,7 @@ All prices are in USD. Annual billing saves 20%.
 
 ### Growth
 
-**$99/month** — for teams that deploy multiple times a day.
+**$99/month** â€” for teams that deploy multiple times a day.
 
 - 20,000 pipeline minutes/month
 - 10 concurrent pipelines
@@ -43,7 +43,7 @@ All prices are in USD. Annual billing saves 20%.
 
 ### Enterprise
 
-**Custom pricing** — for organisations with compliance requirements or high volume.
+**Custom pricing** â€” for organisations with compliance requirements or high volume.
 
 - Unlimited pipeline minutes
 - Unlimited concurrency
@@ -55,7 +55,7 @@ All prices are in USD. Annual billing saves 20%.
 - Dedicated customer success manager
 - Custom contract terms
 
-[Contact sales](mailto:sales@orionci.io)
+[Contact sales](mailto:sales@fbbci.io)
 
 ## Usage-based overages
 
@@ -95,4 +95,5 @@ Yes. Upgrades take effect immediately (prorated). Downgrades take effect at the 
 Your pipelines stop running immediately on cancellation. Build history is retained for 30 days for export.
 
 **Is there a student or non-profit discount?**
-Yes — 50% off any paid plan. [Apply here](https://orionci.io/discounts).
+Yes â€” 50% off any paid plan. [Apply here](https://fbbci.io/discounts).
+

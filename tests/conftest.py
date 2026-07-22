@@ -1,9 +1,9 @@
-"""
+﻿"""
 Shared test fixtures.
 
-We use REAL embeddings (sentence-transformers runs locally, free) so we
-actually verify semantic retrieval. We use FAKE documents — short, controlled
-passages — so tests are fast and results are deterministic.
+We use deterministic local embeddings so tests are fast, offline, and stable
+on any machine. We use controlled fake documents to keep retrieval behavior
+predictable.
 
 The test collection lives in a temp directory and is thrown away after the
 session. It never touches the production .chroma/ store.
@@ -11,11 +11,11 @@ session. It never touches the production .chroma/ store.
 
 import pytest
 import chromadb
-from app.services.embedder import embed
+from tests.embedding_stub import embed_text, embed_many
 
-COLLECTION_NAME = "orion-docs"
+COLLECTION_NAME = "fbb-docs"
 
-# Controlled test chunks — short enough to embed fast, distinct enough
+# Controlled test chunks - short enough to embed fast, distinct enough
 # that semantic search returns the right one for each topic.
 TEST_CHUNKS = [
     {
@@ -23,7 +23,7 @@ TEST_CHUNKS = [
         "text": (
             "Rolling deployment replaces instances one at a time using max_unavailable "
             "and max_surge settings. Health checks must pass before the next instance "
-            "is replaced. Use orion rollback to revert."
+            "is replaced. Use fbb rollback to revert."
         ),
         "source": "deployments.md",
     },
@@ -38,8 +38,8 @@ TEST_CHUNKS = [
     {
         "id": "quickstart.md::0",
         "text": (
-            "Install the Orion CLI with npm install -g @orion/cli, then run orion login "
-            "and orion init to create your first pipeline configuration."
+            "Install the FBB CLI with npm install -g @fbb/cli, then run fbb login "
+            "and fbb init to create your first pipeline configuration."
         ),
         "source": "quickstart.md",
     },
@@ -62,13 +62,20 @@ TEST_CHUNKS = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def patch_embedder(monkeypatch):
+    """Force tests to use deterministic local embeddings in every code path."""
+    monkeypatch.setattr("app.services.embedder.embed", embed_text)
+    monkeypatch.setattr("app.services.embedder.embed_many", embed_many)
+
+
 @pytest.fixture(scope="session")
 def test_collection(tmp_path_factory):
     """
-    A real ChromaDB collection populated with real embeddings of TEST_CHUNKS.
+    A ChromaDB collection populated with deterministic embeddings.
 
     scope=session: created once, reused by all tests in the session.
-    This avoids re-embedding on every test (embedding takes ~1 second).
+    This avoids re-embedding on every test and removes network dependencies.
     """
     chroma_dir = tmp_path_factory.mktemp("chroma")
     client = chromadb.PersistentClient(path=str(chroma_dir))
@@ -77,7 +84,7 @@ def test_collection(tmp_path_factory):
         metadata={"hnsw:space": "cosine"},
     )
 
-    embeddings = [embed(chunk["text"]) for chunk in TEST_CHUNKS]
+    embeddings = [embed_text(chunk["text"]) for chunk in TEST_CHUNKS]
     collection.add(
         documents=[c["text"] for c in TEST_CHUNKS],
         embeddings=embeddings,
@@ -85,3 +92,4 @@ def test_collection(tmp_path_factory):
         ids=[c["id"] for c in TEST_CHUNKS],
     )
     return collection
+

@@ -29,3 +29,12 @@ def embed(text: str) -> list[float]:
     model = _get_model()
     vector = model.encode(text)
     return vector.tolist()
+
+
+def embed_many(texts: list[str]) -> list[list[float]]:
+    """Embed a batch of strings at once. Faster than calling embed() in a loop."""
+    if not texts:
+        return []
+    model = _get_model()
+    vectors = model.encode(texts)
+    return [vector.tolist() for vector in vectors]

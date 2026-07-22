@@ -11,6 +11,7 @@ from app.models.chat import ChatMessage
 # Lazy client — initialized on first use so the module can be imported
 # without env vars already loaded. Avoids import-time failures.
 _client: AsyncOpenAI | None = None
+MAX_HISTORY_MESSAGES = int(os.getenv("MAX_HISTORY_MESSAGES", "20"))
 
 
 def _get_client() -> AsyncOpenAI:
@@ -26,6 +27,13 @@ def _get_client() -> AsyncOpenAI:
 conversations: dict[str, list[ChatMessage]] = {}
 
 
+def _trim_history(history: list[ChatMessage]) -> None:
+    """Keep only the most recent messages to bound memory usage."""
+    overflow = len(history) - MAX_HISTORY_MESSAGES
+    if overflow > 0:
+        del history[:overflow]
+
+
 def _prepare_messages(
     message: str,
     system_prompt: str,
@@ -34,6 +42,7 @@ def _prepare_messages(
     """Append the user message to history and build the API messages list."""
     history = conversations.setdefault(conversation_id, [])
     history.append(ChatMessage(role="user", content=message))
+    _trim_history(history)
     return [{"role": "system", "content": system_prompt}] + [
         {"role": m.role, "content": m.content} for m in history
     ]
@@ -55,7 +64,9 @@ async def get_chat_reply(
     )
 
     reply = response.choices[0].message.content
-    conversations[conversation_id].append(ChatMessage(role="assistant", content=reply))
+    history = conversations[conversation_id]
+    history.append(ChatMessage(role="assistant", content=reply))
+    _trim_history(history)
 
     return reply, conversation_id
 
@@ -81,4 +92,6 @@ async def stream_chat_reply(
             yield token
 
     # Save the complete reply to history only after all tokens arrive
-    conversations[conversation_id].append(ChatMessage(role="assistant", content="".join(full_reply)))
+    history = conversations[conversation_id]
+    history.append(ChatMessage(role="assistant", content="".join(full_reply)))
+    _trim_history(history)

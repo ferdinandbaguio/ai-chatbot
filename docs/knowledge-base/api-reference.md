@@ -1,8 +1,8 @@
-# API Reference
+﻿# API Reference
 
-Base URL: `https://api.orionci.io/v1`
+Base URL: `https://api.fbbci.io/v1`
 
-All requests require authentication via Bearer token. Generate tokens in **Settings → API Tokens**.
+All requests require authentication via Bearer token. Generate tokens in **Settings â†’ API Tokens**.
 
 ```
 Authorization: Bearer <your-token>
@@ -141,7 +141,7 @@ POST /deployments/rollback
 ```json
 {
   "environment": "production",
-  "build_id": "build_xyz"   // optional — omit to roll back to previous
+  "build_id": "build_xyz"   // optional â€” omit to roll back to previous
 }
 ```
 
@@ -149,7 +149,7 @@ POST /deployments/rollback
 
 ## Webhooks
 
-Orion can POST events to your endpoint. Configure in **Settings → Webhooks**.
+FBB can POST events to your endpoint. Configure in **Settings â†’ Webhooks**.
 
 **Event types:**
 
@@ -174,7 +174,7 @@ Orion can POST events to your endpoint. Configure in **Settings → Webhooks**.
 }
 ```
 
-Webhook requests include an `X-Orion-Signature` header (HMAC-SHA256) for verification.
+Webhook requests include an `X-FBB-Signature` header (HMAC-SHA256) for verification.
 
 ---
 
@@ -187,7 +187,7 @@ All errors follow this shape:
   "error": {
     "code": "pipeline_not_found",
     "message": "No pipeline with ID pip_xyz exists.",
-    "docs": "https://docs.orionci.io/errors/pipeline_not_found"
+    "docs": "https://docs.fbbci.io/errors/pipeline_not_found"
   }
 }
 ```
@@ -201,3 +201,4 @@ All errors follow this shape:
 | 409 | Conflict (e.g. pipeline already running) |
 | 429 | Rate limit exceeded |
 | 500 | Internal server error |
+

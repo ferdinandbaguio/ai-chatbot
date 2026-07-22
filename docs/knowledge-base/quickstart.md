@@ -1,17 +1,17 @@
-# Quickstart: Your First Pipeline in 5 Minutes
+﻿# Quickstart: Your First Pipeline in 5 Minutes
 
-This guide gets you from zero to a running deployment pipeline on Orion.
+This guide gets you from zero to a running deployment pipeline on FBB.
 
 ## Prerequisites
 
-- An Orion account (free tier works)
+- An FBB account (free tier works)
 - A GitHub, GitLab, or Bitbucket repository
-- The Orion CLI installed: `npm install -g @orion/cli` or `brew install orion`
+- The FBB CLI installed: `npm install -g @fbb/cli` or `brew install fbb`
 
 ## Step 1: Authenticate
 
 ```bash
-orion login
+fbb login
 ```
 
 This opens your browser. Approve the request and your CLI is authenticated.
@@ -21,14 +21,14 @@ This opens your browser. Approve the request and your CLI is authenticated.
 From the root of your project:
 
 ```bash
-orion init
+fbb init
 ```
 
-Orion detects your project type (Node.js, Python, Docker, etc.) and generates a starter `orion.yml` file.
+FBB detects your project type (Node.js, Python, Docker, etc.) and generates a starter `fbb.yml` file.
 
 ## Step 3: Define your pipeline
 
-Open the generated `orion.yml`. A minimal pipeline looks like this:
+Open the generated `fbb.yml`. A minimal pipeline looks like this:
 
 ```yaml
 name: my-app
@@ -51,29 +51,30 @@ stages:
 ## Step 4: Push and watch
 
 ```bash
-git add orion.yml
-git commit -m "Add Orion pipeline"
+git add fbb.yml
+git commit -m "Add FBB pipeline"
 git push
 ```
 
-Orion picks up the push automatically. Watch the run live:
+FBB picks up the push automatically. Watch the run live:
 
 ```bash
-orion logs --follow
+fbb logs --follow
 ```
 
-Or open the Orion dashboard at [app.orionci.io](https://app.orionci.io).
+Or open the FBB dashboard at [app.fbbci.io](https://app.fbbci.io).
 
 ## Step 5: Check the deployment
 
 Once the pipeline finishes, your app is live. Get the deployment URL:
 
 ```bash
-orion status --env production
+fbb status --env production
 ```
 
 ## Next steps
 
 - Configure environment variables: see **Pipeline Configuration**
 - Set up branch previews: see **Deployments**
-- Invite your team: **Settings → Team**
+- Invite your team: **Settings â†’ Team**
+

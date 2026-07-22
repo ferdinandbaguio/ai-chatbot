@@ -1,5 +1,5 @@
-"""
-RAG service — the query pipeline.
+﻿"""
+RAG service â€” the query pipeline.
 
 This is the heart of the system. It orchestrates:
   1. Embed the user's query
@@ -20,7 +20,7 @@ from app.services import embedder, vector_store
 from app.services.llm import get_chat_reply, stream_chat_reply
 
 # The exact phrase the system prompt instructs the LLM to use when it cannot answer.
-NO_INFO_PHRASE = "I don't have information about that in the Orion docs."
+NO_INFO_PHRASE = "I don't have information about that in the FBB docs."
 
 
 def _is_no_info_reply(text: str) -> bool:
@@ -35,14 +35,17 @@ def _filter_sources(reply: str, chunks: list[dict]) -> list[str]:
     return list(dict.fromkeys(chunk["source"] for chunk in chunks))
 
 SYSTEM_PROMPT_TEMPLATE = """\
-You are Orion's support assistant. Answer the user's question using ONLY \
-the context passages below.
+You are FBB's support assistant. Answer the user's question using the \
+context passages below as your source of truth.
 
-If the answer is not covered by the context, respond with exactly:
-"I don't have information about that in the Orion docs."
-
-Do not speculate or use knowledge outside the provided context.
-Cite the source document name(s) at the end of your answer in brackets, \
+Guidance:
+- If the context is relevant to the question, synthesize a helpful answer \
+from it, even if the question asks for a definition or overview that is not \
+worded exactly the same way in the context.
+- Only if the context is clearly unrelated to the question, respond with \
+exactly: "I don't have information about that in the FBB docs."
+- Do not invent facts, numbers, or steps that are not supported by the context.
+- Cite the source document name(s) at the end of your answer in brackets, \
 e.g. [deployments.md].
 
 Context:
@@ -99,10 +102,10 @@ async def stream_rag_reply(
     Streaming RAG pipeline. Yields SSE-formatted strings.
 
     Event format (each line is a separate SSE event):
-      data: {"type": "token",  "token": "..."}       — one per LLM token
-      data: {"type": "done",   "conversation_id": "...", "sources": [...]}  — final event
+      data: {"type": "token",  "token": "..."}       â€” one per LLM token
+      data: {"type": "done",   "conversation_id": "...", "sources": [...]}  â€” final event
     """
-    # Steps 1-3 are identical to get_rag_reply — embed, retrieve, build prompt
+    # Steps 1-3 are identical to get_rag_reply â€” embed, retrieve, build prompt
     query_embedding = embedder.embed(message)
     chunks = vector_store.query(query_embedding, k=5)
     context = _build_context(chunks)
@@ -124,3 +127,4 @@ async def stream_rag_reply(
 
     sources = _filter_sources("".join(full_reply), chunks)
     yield f"data: {json.dumps({'type': 'done', 'conversation_id': conversation_id, 'sources': sources})}\n\n"
+

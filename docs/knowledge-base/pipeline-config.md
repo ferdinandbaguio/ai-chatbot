@@ -1,6 +1,6 @@
-# Pipeline Configuration Reference
+﻿# Pipeline Configuration Reference
 
-The `orion.yml` file at the root of your repository defines your pipeline. This reference covers every field.
+The `fbb.yml` file at the root of your repository defines your pipeline. This reference covers every field.
 
 ## Top-level keys
 
@@ -69,7 +69,7 @@ stages:
 
 ## Environment variables
 
-Define variables at global or stage level. Secret values must be stored in Orion's secret store — never hardcoded.
+Define variables at global or stage level. Secret values must be stored in FBB's secret store â€” never hardcoded.
 
 ```yaml
 env:
@@ -81,9 +81,9 @@ env:
 Manage secrets:
 
 ```bash
-orion secrets set DATABASE_URL "postgres://..."
-orion secrets list
-orion secrets delete DATABASE_URL
+fbb secrets set DATABASE_URL "postgres://..."
+fbb secrets list
+fbb secrets delete DATABASE_URL
 ```
 
 ## Notifications
@@ -98,7 +98,7 @@ notifications:
     on: [failure]
 ```
 
-Supported `on` values: `success`, `failure`, `recovery` (failure → success), `always`.
+Supported `on` values: `success`, `failure`, `recovery` (failure â†’ success), `always`.
 
 ## Matrix builds
 
@@ -125,3 +125,4 @@ stages:
 ```
 
 Cache keys support `${{ hash(...) }}` for file-based invalidation.
+

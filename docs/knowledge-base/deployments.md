@@ -1,10 +1,10 @@
-# Deployment Strategies
+﻿# Deployment Strategies
 
-Orion supports three deployment strategies. Choose based on your risk tolerance and infrastructure.
+FBB supports three deployment strategies. Choose based on your risk tolerance and infrastructure.
 
 ## Rolling deployment
 
-The default strategy. Orion replaces instances one at a time, so the old version keeps serving traffic until the new one is healthy.
+The default strategy. FBB replaces instances one at a time, so the old version keeps serving traffic until the new one is healthy.
 
 ```yaml
 stages:
@@ -24,11 +24,11 @@ stages:
 
 **When to use:** Most production services. Safe default. Requires at least 2 instances.
 
-**Rollback:** `orion rollback --env production` — promotes the previous healthy build.
+**Rollback:** `fbb rollback --env production` â€” promotes the previous healthy build.
 
 ## Blue-green deployment
 
-Orion spins up a full parallel environment (green), runs smoke tests, then cuts traffic over instantly. Blue stays warm for instant rollback.
+FBB spins up a full parallel environment (green), runs smoke tests, then cuts traffic over instantly. Blue stays warm for instant rollback.
 
 ```yaml
 stages:
@@ -49,7 +49,7 @@ stages:
 
 ## Canary deployment
 
-Routes a small percentage of traffic to the new version. Orion monitors error rates and latency; if metrics stay healthy, it gradually shifts more traffic until the rollout is complete.
+Routes a small percentage of traffic to the new version. FBB monitors error rates and latency; if metrics stay healthy, it gradually shifts more traffic until the rollout is complete.
 
 ```yaml
 stages:
@@ -62,17 +62,17 @@ stages:
       step_interval: 10m        # time between promotions
       auto_promote: true        # promote automatically if healthy
       metrics:
-        error_rate_threshold: 1.0     # % — abort if exceeded
-        p99_latency_threshold: 500    # ms — abort if exceeded
+        error_rate_threshold: 1.0     # % â€” abort if exceeded
+        p99_latency_threshold: 500    # ms â€” abort if exceeded
 ```
 
 **When to use:** High-traffic services where you want real-user validation before full rollout.
 
-**Requirements:** Metrics integration must be configured (Datadog, Prometheus, or Orion's built-in metrics).
+**Requirements:** Metrics integration must be configured (Datadog, Prometheus, or FBB's built-in metrics).
 
 ## Health checks
 
-All strategies support health checks. Orion will not promote an instance that fails its health check.
+All strategies support health checks. FBB will not promote an instance that fails its health check.
 
 ```yaml
 health_check:
@@ -91,7 +91,7 @@ The health endpoint must return HTTP 200. Any other status code is treated as un
 Promote a build from staging to production without rebuilding:
 
 ```bash
-orion promote --from staging --to production --build <build-id>
+fbb promote --from staging --to production --build <build-id>
 ```
 
 This re-uses the exact artifact from the staging build, guaranteeing what you tested is what you ship.
@@ -99,8 +99,9 @@ This re-uses the exact artifact from the staging build, guaranteeing what you te
 ## Rollbacks
 
 ```bash
-orion rollback --env production              # roll back to previous build
-orion rollback --env production --build abc  # roll back to specific build
+fbb rollback --env production              # roll back to previous build
+fbb rollback --env production --build abc  # roll back to specific build
 ```
 
 Rollbacks use the same deployment strategy as the original deploy. A rolling rollback is still rolling.
+
