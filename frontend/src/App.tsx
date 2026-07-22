@@ -454,7 +454,11 @@ export default function App() {
             <div className="console-heading">
               <p className="console-label">Interactive Assistant</p>
               <h2>Developer Support Chat</h2>
-              <div className={`console-status ${isStreaming ? "live" : "idle"}`}>
+              <div
+                className={`console-status ${isStreaming ? "live" : "idle"}`}
+                role="status"
+                aria-live="polite"
+              >
                 <span className="state-dot" aria-hidden="true" />
                 <span>{isStreaming ? "Generating response" : "Ready"}</span>
               </div>
